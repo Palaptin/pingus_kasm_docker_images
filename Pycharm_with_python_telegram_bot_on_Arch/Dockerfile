@@ -1,69 +1,138 @@
-
 FROM ghcr.io/lscr.io/linuxserver/webtop:arch-xfce
 
+# --------------------------------------------------
 # Systempakete
-RUN pacman -Syu --noconfirm --needed \
-    git vi unzip webkit2gtk-4.1 go geany mypy \
-    python-black python-pip python-yaml python-mysqlclient \
-    python-pytz python-aiohttp htop firefox \
-    base-devel debugedit fakeroot wget
+# --------------------------------------------------
 
-# Locale
+RUN pacman -Syu --noconfirm && \
+    pacman -S --needed --noconfirm \
+    git \
+    vi \
+    unzip \
+    webkit2gtk-4.1 \
+    inetutils \
+    go \
+    geany \
+    mypy \
+    pycharm-community-edition \
+    python-black \
+    python-pip \
+    python-yaml \
+    python-mysqlclient \
+    python-pytz \
+    python-aiohttp \
+    htop \
+    firefox \
+    base-devel \
+    gcc \
+    make \
+    fakeroot \
+    debugedit
+
+# --------------------------------------------------
+# Deutsche Locale
+# --------------------------------------------------
+
 RUN echo 'LANG=de_DE.UTF-8' >> /etc/locale.conf && \
     echo 'de_DE.UTF-8 UTF-8' >> /etc/locale.gen && \
     locale-gen
 
-ENV LANG=de_DE.UTF-8
-ENV GOCACHE=/config/.cache/go-build
+# --------------------------------------------------
+# Benutzerverzeichnisse und Berechtigungen
+# --------------------------------------------------
 
-# Go-Cache vorbereiten
-RUN mkdir -p /config/.cache/go-build && \
-    chown -R abc:abc /config/.cache
+RUN mkdir -p \
+    /tmp/go-cache-abc \
+    /config/.config \
+    /config/.cache \
+    /config/.local/share \
+    /config/.local/bin && \
+    chown -R abc:abc \
+    /tmp/go-cache-abc \
+    /config/.config \
+    /config/.cache \
+    /config/.local
 
+ENV GOCACHE=/tmp/go-cache-abc
+
+# --------------------------------------------------
 # yay installieren
+# --------------------------------------------------
+
 RUN cd /tmp && \
     sudo -u abc git clone https://aur.archlinux.org/yay-git.git && \
     cd yay-git && \
-    sudo -u abc makepkg -si --noconfirm
+    sudo -u abc env GOCACHE=/tmp/go-cache-abc makepkg -si --noconfirm
 
-# Aktuelle PyCharm-Version installieren
-RUN mkdir -p /opt/pycharm && \
-    wget -q https://download.jetbrains.com/python/pycharm.tar.gz \
-    -O /tmp/pycharm.tar.gz && \
-    tar -xzf /tmp/pycharm.tar.gz -C /opt/pycharm --strip-components=1 && \
-    rm /tmp/pycharm.tar.gz && \
-    ln -sf /opt/pycharm/bin/pycharm /usr/bin/pycharm
+# --------------------------------------------------
+# Desktop-Verknüpfung
+# --------------------------------------------------
 
-# PyCharm Desktop-Eintrag
-RUN echo -e '[Desktop Entry]\nVersion=1.0\nType=Application\nName=PyCharm\nComment=Python IDE\nExec=/usr/bin/pycharm %f\nIcon=/opt/pycharm/bin/pycharm.png\nTerminal=false\nStartupNotify=true\nCategories=Development;IDE;Java;' \
-    >> /etc/xdg/autostart/intelij.desktop
+RUN mkdir -p /etc/xdg/autostart && \
+    cat > /etc/xdg/autostart/intellij.desktop <<'EOF'
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PyCharm Community Edition
+Comment=Python IDE for Professional Developers
+Exec=/usr/bin/pycharm %f
+Icon=pycharm
+Terminal=false
+StartupNotify=true
+StartupWMClass=jetbrains-pycharm-ce
+Categories=Development;IDE;Java;
+EOF
 
-# PyCharm-Plugins installieren
-RUN sudo -u abc pycharm installPlugins \
+# --------------------------------------------------
+# PyCharm Plugins installieren
+# --------------------------------------------------
+
+RUN sudo -u abc env \
+    HOME=/config \
+    XDG_CONFIG_HOME=/config/.config \
+    XDG_CACHE_HOME=/config/.cache \
+    XDG_DATA_HOME=/config/.local/share \
+    pycharm installPlugins \
     me.lensvol.blackconnect \
     org.sonarlint.idea \
     com.codeium.intellij \
     com.leinardi.pycharm.mypy
 
-# PyCharm-Konfiguration
-RUN mkdir -p /config/.config/JetBrains/PyCharm2026.3/options && \
-    cat > /config/.config/JetBrains/PyCharm2026.3/options/other.xml <<'EOF'
-<application>
-<component name="BlackConnectGlobalSettings" bindOnHostname="127.0.0.1" blackdBinaryPath="/usr/bin/blackd"/>
-</application>
-EOF
 
+RUN mkdir -p /config/.config/JetBrains/PyCharmCE2026.3/options && \
+    printf '%s\n' \
+    '<application>' \
+    '  <component name="BlackConnectGlobalSettings" bindOnHostname="127.0.0.1" blackdBinaryPath="/usr/sbin/blackd"/>' \
+    '</application>' \
+    > /config/.config/JetBrains/PyCharmCE2026.3/options/other.xml && \
+    chown -R abc:abc /config/.config/JetBrains/PyCharmCE2026.3
+
+# --------------------------------------------------
+# PyCharm BlackConnect Konfiguration
+# --------------------------------------------------
+
+RUN mkdir -p /config/.config/JetBrains && \
+    chown -R abc:abc /config/.config/JetBrains
+
+# --------------------------------------------------
 # Python-Pakete
-RUN sudo -u abc pip install --user -U \
-    'sqlalchemy[asyncio]>=2.0.29,<2.0.42' \
-    asyncmy \
-    'python-telegram-bot[all]' \
-    --break-system-packages
+# --------------------------------------------------
 
-# AUR-Pakete
-RUN sudo -u abc yay -S --noconfirm \
+RUN sudo -u abc env \
+    HOME=/config \
+    PATH=/config/.local/bin:$PATH \
+    pip install --user --upgrade --break-system-packages \
+    'sqlalchemy[asyncio]' \
+    asyncmy \
+    'python-telegram-bot[all]'
+
+# --------------------------------------------------
+# AUR Python-Pakete
+# --------------------------------------------------
+
+RUN sudo -u abc env \
+    HOME=/config \
+    GOCACHE=/tmp/go-cache-abc \
+    yay -S --noconfirm \
     python-types-pyyaml \
     sqlacodegen
-
-# Berechtigungen
-RUN chown -R abc:abc /config/.config /config/.cache
