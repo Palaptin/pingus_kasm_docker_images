@@ -24,7 +24,7 @@ RUN cd /tmp && \
     sudo -u abc env GOCACHE=/tmp/go-cache makepkg -si --noconfirm
 
 # Weitere AUR-Pakete installieren
-RUN sudo -u abc yay -S eclipse-jee duckdb-bin --noconfirm
+RUN sudo -u abc yay -S eclipse-jee-bin --noconfirm
 
 # IntelliJ Autostart
 RUN echo -e '[Desktop Entry]\nName=IntelliJ\nExec=idea' \
