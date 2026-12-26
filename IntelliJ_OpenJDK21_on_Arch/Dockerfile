@@ -13,11 +13,15 @@ RUN pacman -Syu --noconfirm && \
     debugedit \
     fakeroot
 
+# Eigenes Cache-Verzeichnis für Go erstellen
+RUN mkdir -p /tmp/go-cache && \
+    chown -R abc:abc /tmp/go-cache
+
 # yay aus dem AUR installieren
 RUN cd /tmp && \
     sudo -u abc git clone https://aur.archlinux.org/yay-git.git && \
     cd yay-git && \
-    sudo -u abc makepkg -si --noconfirm
+    sudo -u abc env GOCACHE=/tmp/go-cache makepkg -si --noconfirm
 
 # Weitere AUR-Pakete installieren
 RUN sudo -u abc yay -S eclipse-jee duckdb-bin --noconfirm
