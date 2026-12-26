@@ -9,6 +9,7 @@ RUN pacman-key --init && \
     pacman -Sy --noconfirm archlinux-keyring && \
     pacman-key --populate archlinux && \
     pacman -Syu --noconfirm && \
+    (pacman -Q pulseaudio >/dev/null 2>&1 && pacman -Rdd --noconfirm pulseaudio || true) && \
     pacman -S --needed --noconfirm \
     sudo \
     git \
@@ -31,7 +32,24 @@ RUN pacman-key --init && \
     python-aiohttp \
     htop \
     firefox \
+    xfce4 \
+    xfce4-goodies \
+    xfce4-terminal \
+    xclip \
+    xsel \
+    pipewire \
+    pipewire-pulse \
+    wireplumber \
+    pavucontrol \
+    dbus \
+    xorg-xauth \
+    xorg-xinit \
+    xterm \
+    ttf-dejavu \
+    noto-fonts \
+    noto-fonts-emoji \
     && pacman -Scc --noconfirm
+
 # --------------------------------------------------
 # Deutsche Locale
 # --------------------------------------------------
